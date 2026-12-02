@@ -384,6 +384,25 @@ class TravelApiTests {
         assertEquals(204, call("DELETE", itemPath + "?version=1", null, owner).statusCode());
     }
 
+    @Test void savedReferencesAndHeartsArePrivatePerAccountAndIdempotent() throws Exception {
+        String trip=createTrip(), path=trip+"/saved";
+        var input=json.createObjectNode(); input.put("title","Synthetic attraction");input.put("version",0);
+        input.put("mapsUrl","https://www.google.com/maps/search/?api=1&query=Example");
+        var refs=input.putArray("references");refs.addObject().put("title","Reel").put("url","https://www.instagram.com/reel/example/");
+        refs.addObject().put("title","Official").put("url","https://example.invalid/place");
+        var created=call("POST",path,input.toString(),owner);assertEquals(201,created.statusCode(),created.body());
+        String item=path+"/"+json.readTree(created.body()).path("id").asText();
+        assertEquals(2,json.readTree(created.body()).path("references").size());
+        var viewer=account(true);call("POST",trip+"/viewers","{\"email\":\""+viewer.email+"\"}",owner);
+        for(int n=0;n<2;n++)assertEquals(1,json.readTree(call("PUT",item+"/heart","{\"liked\":true}",owner).body()).path("heartCount").asInt());
+        var liked=json.readTree(call("PUT",item+"/heart","{\"liked\":true}",viewer.id).body());assertEquals(2,liked.path("heartCount").asInt());assertTrue(liked.path("liked").asBoolean());
+        assertEquals(404,call("PUT",item+"/heart","{\"liked\":true}",account(false).id).statusCode());
+        assertEquals(1,json.readTree(call("PUT",item+"/heart","{\"liked\":false}",owner).body()).path("heartCount").asInt());
+        assertEquals(403,call("PUT",item,input.toString(),viewer.id).statusCode());
+        refs.get(0).toString();
+        ((ObjectNode)refs.get(0)).put("url","javascript:alert(1)");assertEquals(400,call("POST",path,input.toString(),owner).statusCode());
+    }
+
     @Test void rejectsActiveAndCredentialBearingSavedUrlsAndInvalidPages() throws Exception {
         String path = createTrip() + "/saved";
         for (String url : List.of("javascript:alert(1)", "data:text/html,x", "https://user:password@example.invalid/", "file:///tmp/private")) {

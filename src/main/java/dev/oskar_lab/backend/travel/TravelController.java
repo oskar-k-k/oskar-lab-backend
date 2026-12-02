@@ -92,6 +92,12 @@ public class TravelController {
         return savedPlaces.update(user, tripId, placeId, input);
     }
 
+    @PutMapping("/{tripId}/saved/{placeId}/heart")
+    public SavedPlaceDtos.SavedPlace heartSavedPlace(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID tripId,
+        @PathVariable UUID placeId, @Valid @RequestBody SavedPlaceDtos.Heart input) {
+        return savedPlaces.heart(user,tripId,placeId,input.liked());
+    }
+
     /** Deletes one authorized saved place without affecting the timeline. */
     @DeleteMapping("/{tripId}/saved/{placeId}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSavedPlace(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID tripId,
