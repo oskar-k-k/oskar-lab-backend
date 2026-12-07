@@ -57,7 +57,12 @@ Migration V3 preserves username display case and backfills a separate unique low
 
 The Dockerfile builds and tests a Java 21 image. `.github/workflows/deploy.yml`
 deploys pushes to `main` when `DEPLOY_ENABLED=true`; it also supports manual runs.
-GitHub holds only a dedicated restricted deployment SSH key, not the root key.
+GitHub holds a dedicated restricted deployment SSH key and its own
+`DEPLOY_WIREGUARD_CONFIG` environment secret, never the operator's root or VPN key.
+The workflow establishes WireGuard after building, then deploys to `10.77.0.1`
+using `DEPLOY_HOST` as the pinned SSH host-key alias. Production accepts only
+`main`; the runner removes its temporary VPN configuration in an always-run
+cleanup step. The VPN secret remains in GitHub until replaced or deleted.
 The frontend repository's `deploy/README.md` documents the shared deployment
 scripts installed at `/opt/oskar-lab` on the server. Production uses its own
 Postgres instance and volume, separate from Lilsi. A database dump precedes each
